@@ -156,6 +156,19 @@ code{background:rgba(0,40,60,.25);padding:1px 5px;border-radius:6px;font-size:13
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 24px);transform:translateX(-50%);background:#fff;color:var(--deep);font-weight:800;padding:10px 18px;border-radius:999px;z-index:30;box-shadow:0 10px 30px rgba(0,40,60,.3);opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 body.paused *{animation-play-state:paused!important}
+/* стикеры */
+.pix{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,40,60,.25))}
+.stk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:12px}
+.stk{background:rgba(255,255,255,.16);border-radius:18px;padding:10px 8px;text-align:center;font-size:13px;line-height:1.3}
+.stk .sa{width:76px;height:76px;margin:0 auto 6px;display:grid;place-items:center}
+.stk .em{display:inline;font-size:52px;line-height:1;font-weight:400;opacity:1;margin:0}
+.stk b{display:block;font:600 16px var(--fd)}
+.stk span.how{display:block;opacity:.85;font-weight:700;margin-top:2px}
+.stk.lock{filter:grayscale(1);opacity:.55}
+.praise{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);z-index:25;pointer-events:none;background:rgba(255,255,255,.96);color:var(--deep);border-radius:28px;padding:16px 26px;text-align:center;opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 18px 40px rgba(0,40,60,.3)}
+.praise.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.praise .pa{width:96px;height:96px;margin:0 auto 4px}
+.praise b{font:700 24px var(--fd)}
 @media(max-width:520px){.seg .lb,.home-lbl{display:none}.brand{font-size:22px}.brand small{font-size:12px}.bar{gap:6px}.seg button{padding:6px 12px}.pnav .btn{padding:10px 12px}}
 @media(max-width:430px){.ptop .tName{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -166,6 +179,7 @@ body.paused *{animation-play-state:paused!important}
  <header class="bar">
   <div class="brand home-only">¡Palabras!<small>испанский · Арагон</small></div>
   <button class="btn home-only" id="bDict">⚙︎ <span class="home-lbl">Словарь</span></button>
+  <button class="btn home-only" id="bStk">🏆 <span class="home-lbl">Стикеры</span></button>
   <button class="btn t-only" id="bBack" aria-label="К темам">← Темы</button>
   <div class="seg t-only" role="group" aria-label="Режим">
    <button data-mode="study" aria-pressed="true">📖 <span class="lb">Изучение</span></button>
@@ -211,6 +225,7 @@ body.paused *{animation-play-state:paused!important}
  <h2>¡Muy bien!</h2><p id="fTopic"></p>
  <div class="stats"><div><b id="fTime">00:00</b>время</div><div><b id="fAcc">0%</b>с первой попытки</div></div>
  <div id="fMiss"></div>
+ <div id="fStk"></div>
  <div class="stack-b"><button class="btn solid" id="fAgain">🔁 Ещё раз</button><button class="btn" id="fStudy">📖 Повторить слова</button><button class="btn" data-home>← К темам</button></div>
 </div></div>
 
@@ -248,6 +263,12 @@ body.paused *{animation-play-state:paused!important}
  <div class="row" style="justify-content:flex-end"><button class="btn solid" id="dClose">Готово</button></div>
 </div></div>
 
+<div class="ov" id="stkOv"><div class="panel glass" style="width:min(100%,680px);text-align:left">
+ <div class="row" style="justify-content:space-between;align-items:center;margin:0"><h2 style="margin:0">Стикеры</h2><button class="btn solid" id="stkClose">Закрыть</button></div>
+ <p class="note" id="stkCount"></p><div class="stk-grid" id="stkGrid"></div>
+ <p class="note">Стикер даётся за тренировку выше 70%, за пять верных ответов подряд и за другие достижения. Коллекция хранится на этом устройстве.</p>
+</div></div>
+<div id="praise" class="praise" role="status"><div class="pa" id="praiseArt"></div><div id="praiseT"></div></div>
 <div class="ov" id="gal"><div class="panel glass"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><h2 style="margin:0">Все картинки</h2><button class="btn solid" id="gClose">Закрыть</button></div><div class="gal" id="galGrid"></div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -413,7 +434,7 @@ $('#sGo').onclick=()=>setMode('train');
 /* ---------- тренировка ---------- */
 const T={queue:[],total:0,done:0,missed:new Set(),cur:null,opts:[],lock:false,errs:0};
 const opts=$$('.opt'),drop=$('#drop');
-function startRound(){clearLater();$('#finOv').classList.remove('on');T.queue=shuffle(S.topic.words.slice());T.total=T.queue.length;T.done=0;T.missed=new Set();T.errs=0;clkReset();clkStart();updProg();nextWord()}
+function startRound(){clearLater();$('#finOv').classList.remove('on');T.queue=shuffle(S.topic.words.slice());T.total=T.queue.length;T.done=0;T.missed=new Set();T.errs=0;T.streak=0;clkReset();clkStart();updProg();nextWord()}
 function updProg(){$('#prog').style.width=(T.total?T.done/T.total*100:0)+'%';$('#pc').textContent=`${T.done} / ${T.total}`}
 function nextWord(){
   opts.forEach(o=>o.classList.remove('good','bad','hint','over'));$('#arena').classList.remove('locked');
@@ -428,10 +449,10 @@ function nextWord(){
 function fitDrop(){const d=drop.clientWidth;fit($('#dropT'),d*.8,d*.24)}
 function choose(i){if(T.lock||paused)return;const w=T.opts[i];if(!w)return;T.lock=true;actx();$('#arena').classList.add('locked');
   const o=opts[i],ar=$('#arena').getBoundingClientRect(),r=o.getBoundingClientRect();
-  if(w===T.cur){o.classList.add('good');sfx('ok');
+  if(w===T.cur){o.classList.add('good');sfx('ok');T.streak=(T.streak||0)+1;if(T.streak===5)praise();
     drop.className='drop fly';drop.style.setProperty('--dx',(r.left+r.width/2-ar.left-ar.width/2)+'px');drop.style.setProperty('--dy',(r.top+r.height*.42-ar.top-ar.height/2)+'px');drop.style.setProperty('--s','.15');
     later(()=>{T.queue.shift();T.done++;updProg();nextWord()},700)}
-  else{o.classList.add('bad');sfx('bad');T.errs++;T.missed.add(T.cur.id);opts[T.opts.indexOf(T.cur)].classList.add('hint');
+  else{o.classList.add('bad');sfx('bad');T.errs++;T.streak=0;T.missed.add(T.cur.id);opts[T.opts.indexOf(T.cur)].classList.add('hint');
     drop.className='drop back';drop.style.setProperty('--dx','0px');drop.style.setProperty('--dy','0px');
     later(()=>{T.queue.push(T.queue.shift());nextWord()},5000)}}
 opts.forEach((o,i)=>o.addEventListener('click',()=>choose(i)));
@@ -444,6 +465,70 @@ opts.forEach((o,i)=>o.addEventListener('click',()=>choose(i)));
  drop.addEventListener('pointerup',up);drop.addEventListener('pointercancel',up);
  drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();say(T.cur.es,true)}});
 })();
+/* ---------- стикеры ----------
+   Пиксельные персонажи нарисованы с нуля в блочном стиле; это не копии официальных спрайтов. */
+function pix(rows,pal){const W=rows[0].length,H=rows.length;let r='';rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){const c=row[x];if(c!=='.'&&pal[c])r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`}});return `<svg class="pix" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
+const MINER_PAL={H:'#5a3418',S:'#f2c2a0',T:'#f2c2a0',E:'#222',B:'#2fa3c4',P:'#3b4a7a'};
+const MINER=["..HHHH..",".HHHHHH.",".SSSSSS.",".SESSES.",".SSSSSS.","SBBBBBBS","SBBBBBBS",".PP..PP."];
+const THUMBS=["..HHHH.T",".HHHHHHS",".SSSSSSS",".SESSESS",".SSSSSSS","SBBBBBBS","SBBBBBB.",".PP..PP."];
+const MOB_ART={
+ pig:[["..PPPP..","PPPPPPPP","PKPPPPKP","PPPNNPPP","PPPPPPPP",".PPPPPP.",".PP..PP.",".DD..DD."],{P:'#f4a6b8',K:'#222',N:'#e0708f',D:'#c96a80'}],
+ chicken:[["..RR....",".WWWW...",".WKWWWW.",".WWWWWO.","WWWWWWW.","WWWWWWW.",".WWWWW..",".YY.YY.."],{W:'#fff',K:'#222',O:'#ff8a1e',R:'#e53935',Y:'#ffb300'}],
+ sheep:[[".WWWWWW.","WWWWWWWW",".KKKKKK.",".KWKKWK.",".KKKKKK.","WWWWWWWW","WWWWWWWW",".L....L."],{W:'#f4f4f4',K:'#4a4a52',L:'#333'}],
+ cow:[["H......H",".WWWWWW.",".WKWWKW.",".WWPPWW.","WKWWWWKW","WWWKKWWW",".WWWWWW.",".W.WW.W."],{W:'#fff',K:'#222',P:'#f7b7c1',H:'#e8dcc0'}],
+ wolf:[["G......G","GG....GG","GGGGGGGG","GKGGGGKG","GGGWWGGG",".GGGGGG.",".GG..GG.",".DD..DD."],{G:'#9aa3ad',D:'#5c646e',W:'#fff',K:'#111'}],
+ cat:[["O......O","OO....OO","OOOOOOOO","OKOOOOKO","OOOPPOOO",".OOOOOO.",".OO..OO.",".OO..OO."],{O:'#f0a03c',K:'#222',P:'#f08aa0'}],
+ skeleton:[[".BBBBBB.",".BBBBBB.",".KKBBKK.","..BKKB..","..BBBB..","BBBBBBBB",".B.BB.B.",".B.BB.B."],{B:'#ececec',K:'#1a1a1a'}],
+ zombie:[[".ZZZZZZ.","ZZZZZZZZ","ZDDZZDDZ","ZZZZZZZZ","ZZRRRRZZ",".BBBBBB.","ZBBBBBBZ",".PP..PP."],{Z:'#5fbf5a',D:'#2e6b2e',R:'#7a1f1f',B:'#2fa3c4',P:'#3b4a7a'}]
+};
+const MOBS=Object.keys(MOB_ART);
+const MOB_NAMES={pig:'Хрюша',chicken:'Курочка',sheep:'Овечка',cow:'Коровка',wolf:'Волчок',cat:'Котик',skeleton:'Скелетик',zombie:'Зомбик'};
+const STK={
+ first:{name:'Первый урок',how:'пройти первую тренировку',art:()=>pix(MINER,MINER_PAL)},
+ five:{name:'Пять подряд',how:'пять верных ответов подряд',art:()=>pix(THUMBS,MINER_PAL)},
+ perfect:{name:'Без ошибок',how:'тренировка на 100%',art:()=>'<span class="em">💎</span>'},
+ ten:{name:'Десять уроков',how:'десять тренировок',art:()=>'<span class="em">🏆</span>'},
+ w100:{name:'Сотня слов',how:'отработать 100 слов',art:()=>'<span class="em">📚</span>'}
+};
+MOBS.forEach(m=>STK[m]={name:MOB_NAMES[m],how:'выше 70% в тренировке',art:()=>pix(MOB_ART[m][0],MOB_ART[m][1])});
+const ACH=['first','five','perfect','ten','w100'];
+function cardHTML(id,got){const d=STK[id],date=store.get('stk',{})[id]||'';return `<div class="stk ${got?'':'lock'}"><div class="sa">${d.art()}</div><b>${esc(d.name)}</b><span class="how">${got?'получен '+esc(date):esc(d.how)}</span></div>`}
+function checkAwards(){
+  const log=store.get('log',[]),stk=store.get('stk',{}),fresh=[];let logChanged=false;
+  const give=id=>{if(!stk[id]){stk[id]=new Date().toISOString().slice(0,10);fresh.push(id)}};
+  if(log.length>=1)give('first');
+  if(log.length>=10)give('ten');
+  if(log.reduce((s,r)=>s+r.words,0)>=100)give('w100');
+  if(log.some(r=>r.accuracy===100))give('perfect');
+  if(store.get('five',false))give('five');
+  for(const r of log){
+    if(r.accuracy>70&&!r.mob){
+      const pool=MOBS.filter(m=>!stk[m]);
+      r.mob=pool.length?pool[Math.random()*pool.length|0]:'—';
+      if(pool.length)give(r.mob);
+      logChanged=true;
+    }
+  }
+  store.set('stk',stk);if(logChanged)store.set('log',log);
+  return fresh;
+}
+function renderStk(){
+  const stk=store.get('stk',{}),all=[...ACH,...MOBS],got=all.filter(i=>stk[i]).length;
+  $('#stkCount').textContent=`Получено ${got} из ${all.length}. Серые — ещё можно получить.`;
+  $('#stkGrid').innerHTML=all.map(id=>cardHTML(id,!!stk[id])).join('');
+}
+let praiseT=0;
+function praise(){
+  $('#praiseArt').innerHTML=pix(THUMBS,MINER_PAL);
+  $('#praiseT').innerHTML='<b>Пять подряд!</b><br>Так держать 👍';
+  const p=$('#praise');p.classList.add('on');clearTimeout(praiseT);praiseT=setTimeout(()=>p.classList.remove('on'),2400);
+  store.set('five',true);
+  const fresh=checkAwards();
+  if(fresh.length)toast('Новый стикер: '+STK[fresh[fresh.length-1]].name);
+}
+$('#bStk').onclick=()=>{checkAwards();renderStk();$('#stkOv').classList.add('on')};
+$('#stkClose').onclick=()=>$('#stkOv').classList.remove('on');
+
 /* ---------- статистика сессии ----------
    Пишется только класс устройства, тема, режим, время, число слов и ошибок.
    Имя, IP, модель устройства и отпечатки браузера не собираются.
@@ -460,6 +545,8 @@ function finish(){clkStop();const acc=Math.round((T.total-T.missed.size)/T.total
   const best=store.get('best',{});if(best[S.topic.id]==null||acc>best[S.topic.id]){best[S.topic.id]=acc;store.set('best',best)}
   $('#fTopic').textContent=`${S.topic.es} · ${S.topic.ru} · ${T.total} слов`;$('#fTime').textContent=fmt(t);$('#fAcc').textContent=acc+'%';
   const miss=S.topic.words.filter(w=>T.missed.has(w.id));logSession(acc,t,miss);
+  const fresh=checkAwards(),stkNow=store.get('stk',{});
+  $('#fStk').innerHTML=fresh.length?`<p class="note" style="margin:8px 0 0">Новые стикеры!</p><div class="stk-grid">${fresh.map(id=>cardHTML(id,!!stkNow[id])).join('')}</div>`:'';
   $('#fMiss').innerHTML=miss.length?`<p class="note" style="margin-top:6px">Стоит повторить:</p><div class="chips">${miss.map(w=>`<span>${esc(w.es)} — ${esc(w.ru)}</span>`).join('')}</div>`:'<p class="note">Все слова — с первой попытки!</p>';
   $('#finOv').classList.add('on')}
 $('#fAgain').onclick=()=>startRound();$('#fStudy').onclick=()=>{$('#finOv').classList.remove('on');setMode('study')};
@@ -516,6 +603,7 @@ $('#dGal').onclick=()=>{$('#galGrid').innerHTML=DICT.map(t=>`<h3>${esc(t.emoji)}
 $('#gClose').onclick=()=>$('#gal').classList.remove('on');
 
 show('vTopics');boot().catch(e=>{console.error(e);setDict(rowsToDict(parseCSV(BUILTIN)),'встроенный словарь')});
+checkAwards();
 window.__pal={S,T,DICT:()=>DICT,choose,openTopic};
 }
 </script>
