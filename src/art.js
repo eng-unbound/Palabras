@@ -93,3 +93,7 @@ function swatch(c){
   const light=/^#(f|e)/i.test(c);
   return `<path d="M50 12C67 10 84 23 85 40C86 51 80 57 84 67C88 80 73 91 59 86C49 83 43 93 31 88C17 84 11 70 17 58C21 50 13 42 18 31C22 19 35 14 50 12Z" fill="${c}" stroke="${light?'#9fb0ba':'rgba(0,0,0,.18)'}" stroke-width="2.2"/><circle cx="86" cy="84" r="5" fill="${c}" stroke="${light?'#9fb0ba':'rgba(0,0,0,.18)'}" stroke-width="1.5"/><ellipse cx="38" cy="32" rx="11" ry="6" transform="rotate(-25 38 32)" fill="#fff" opacity=".45"/><circle cx="56" cy="26" r="3" fill="#fff" opacity=".45"/>`;
 }
+
+/* Месяцы: календарный листок с сокращением месяца и его номером */
+(()=>{const ABR=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+ABR.forEach((m,i)=>{SVG['mes-'+String(i+1).padStart(2,'0')]=`<rect x="13" y="16" width="74" height="72" rx="10" fill="#fff" stroke="#b0bec5" stroke-width="2"/><path d="M13 26a10 10 0 0 1 10-10h54a10 10 0 0 1 10 10v12H13z" fill="#e5484d"/><rect x="28" y="9" width="7" height="14" rx="3.5" fill="#37474f"/><rect x="65" y="9" width="7" height="14" rx="3.5" fill="#37474f"/><text x="50" y="36" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="13" fill="#fff" letter-spacing="1">${m}</text><text x="50" y="79" text-anchor="middle" font-family="Fredoka,Nunito,Arial,sans-serif" font-weight="700" font-size="34" fill="#263238">${i+1}</text>`})})();
