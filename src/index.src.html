@@ -194,7 +194,7 @@ body.paused *{animation-play-state:paused!important}
  <main>
   <section class="view" id="vTopics">
    <p class="sub"><b>Выберите тему</b><span id="tSum"></span></p>
-   <div class="allrow"><button class="btn solid" id="bAllT">🎯 Тренировка всех слов</button><button class="btn" id="bAllS">📖 Все слова</button></div>
+   <div class="allrow"><button class="btn solid" id="bAllT">🧟 Режим выживания</button><button class="btn" id="bAllS">📖 Все слова</button></div>
    <div class="vp" id="vp"><div class="track" id="track"></div></div>
    <nav class="pnav">
     <button class="btn" id="pPrev">← Назад</button>
@@ -381,7 +381,7 @@ function resume(){if(!paused)return;paused=false;document.body.classList.remove(
 const S={topic:null,mode:'study',idx:0};
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
 function goHome(){clearLater();if(paused){paused=false;document.body.classList.remove('paused');$('#pauseOv').classList.remove('on');$('#bPause').innerHTML=IC.pause}$('#finOv').classList.remove('on');clkStop();S.topic=null;document.body.classList.remove('in-topic');renderTopics();show('vTopics')}
-function openAll(mode){const words=DICT.flatMap(t=>t.words);S.topic={id:'__all',es:'Все слова',ru:'Все темы',emoji:'🌍',added:'',words};S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
+function openAll(mode){const words=DICT.flatMap(t=>t.words);const name=mode==='train'?'Режим выживания':'Все слова';S.topic={id:'__all',es:name,ru:'Все темы',emoji:mode==='train'?'🧟':'🌍',added:'',words};S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
 $('#bAllT').onclick=()=>openAll('train');$('#bAllS').onclick=()=>openAll('study');
 function openTopic(id,mode){S.topic=DICT.find(t=>t.id===id);if(!S.topic)return;S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
 function setMode(m){S.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));clearLater();T.lock=false;$('#arena').classList.remove('locked');
@@ -391,7 +391,7 @@ function setMode(m){S.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-p
 let page=0,perPage=0;
 function renderTopics(){
   const mq=matchMedia('(min-width:700px)').matches;perPage=mq?4:3;
-  const total=DICT.reduce((s,t)=>s+t.words.length,0);$('#tSum').textContent=`${DICT.length} тем · ${total} слов`;$('#bAllT').textContent=`🎯 Тренировка всех слов (${total})`;
+  const total=DICT.reduce((s,t)=>s+t.words.length,0);$('#tSum').textContent=`${DICT.length} тем · ${total} слов`;$('#bAllT').textContent=`🧟 Режим выживания (${total})`;
   const newest=DICT.reduce((m,t)=>t.added>m?t.added:m,''),allSame=DICT.every(t=>t.added===newest);
   const best=store.get('best',{});const pages=[];for(let i=0;i<DICT.length;i+=perPage)pages.push(DICT.slice(i,i+perPage));
   $('#track').innerHTML=pages.map(p=>`<div class="page">${p.map(t=>`<article class="tcard glass">
