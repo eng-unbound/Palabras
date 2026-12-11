@@ -156,6 +156,7 @@ code{background:rgba(0,40,60,.25);padding:1px 5px;border-radius:6px;font-size:13
 .toast{position:fixed;left:50%;bottom:calc(var(--sab) + 24px);transform:translateX(-50%);background:#fff;color:var(--deep);font-weight:800;padding:10px 18px;border-radius:999px;z-index:30;box-shadow:0 10px 30px rgba(0,40,60,.3);opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 body.paused *{animation-play-state:paused!important}
+.allrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
 .pista{font:600 16px var(--fd);opacity:.92;margin-top:4px;font-style:italic}.pista:empty{display:none}
 /* стикеры */
 .pix{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,40,60,.25))}
@@ -193,6 +194,7 @@ body.paused *{animation-play-state:paused!important}
  <main>
   <section class="view" id="vTopics">
    <p class="sub"><b>Выберите тему</b><span id="tSum"></span></p>
+   <div class="allrow"><button class="btn solid" id="bAllT">🎯 Тренировка всех слов</button><button class="btn" id="bAllS">📖 Все слова</button></div>
    <div class="vp" id="vp"><div class="track" id="track"></div></div>
    <nav class="pnav">
     <button class="btn" id="pPrev">← Назад</button>
@@ -379,6 +381,8 @@ function resume(){if(!paused)return;paused=false;document.body.classList.remove(
 const S={topic:null,mode:'study',idx:0};
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
 function goHome(){clearLater();if(paused){paused=false;document.body.classList.remove('paused');$('#pauseOv').classList.remove('on');$('#bPause').innerHTML=IC.pause}$('#finOv').classList.remove('on');clkStop();S.topic=null;document.body.classList.remove('in-topic');renderTopics();show('vTopics')}
+function openAll(mode){const words=DICT.flatMap(t=>t.words);S.topic={id:'__all',es:'Все слова',ru:'Все темы',emoji:'🌍',added:'',words};S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
+$('#bAllT').onclick=()=>openAll('train');$('#bAllS').onclick=()=>openAll('study');
 function openTopic(id,mode){S.topic=DICT.find(t=>t.id===id);if(!S.topic)return;S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
 function setMode(m){S.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));clearLater();T.lock=false;$('#arena').classList.remove('locked');
   if(m==='study'){show('vStudy');renderStudy(0)}else{show('vTrain');startRound()}}
@@ -387,7 +391,7 @@ function setMode(m){S.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-p
 let page=0,perPage=0;
 function renderTopics(){
   const mq=matchMedia('(min-width:700px)').matches;perPage=mq?4:3;
-  const total=DICT.reduce((s,t)=>s+t.words.length,0);$('#tSum').textContent=`${DICT.length} тем · ${total} слов`;
+  const total=DICT.reduce((s,t)=>s+t.words.length,0);$('#tSum').textContent=`${DICT.length} тем · ${total} слов`;$('#bAllT').textContent=`🎯 Тренировка всех слов (${total})`;
   const newest=DICT.reduce((m,t)=>t.added>m?t.added:m,''),allSame=DICT.every(t=>t.added===newest);
   const best=store.get('best',{});const pages=[];for(let i=0;i<DICT.length;i+=perPage)pages.push(DICT.slice(i,i+perPage));
   $('#track').innerHTML=pages.map(p=>`<div class="page">${p.map(t=>`<article class="tcard glass">
