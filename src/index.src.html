@@ -172,7 +172,7 @@ body.paused *{animation-play-state:paused!important}
 .praise.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .praise .pa{width:96px;height:96px;margin:0 auto 4px}
 .praise b{font:700 24px var(--fd)}
-@media(max-width:520px){.seg .lb,.home-lbl{display:none}.brand{font-size:22px}.brand small{font-size:12px}.bar{gap:6px}.seg button{padding:6px 12px}.pnav .btn{padding:10px 12px}}
+@media(max-width:520px){.sub{margin:0 0 4px;font-size:13px}.sub b{display:inline;font-size:16px}.allrow.topbar2{flex-wrap:nowrap;gap:6px;margin:2px 0 6px}.dseg{padding:3px}.dseg button{padding:6px 9px;font-size:12px}#bAllT{padding:8px 11px;font-size:13px;white-space:nowrap}.seg .lb,.home-lbl{display:none}.brand{font-size:22px}.brand small{font-size:12px}.bar{gap:6px}.seg button{padding:6px 12px}.pnav .btn{padding:10px 12px}}
 @media(max-width:430px){.ptop .tName{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
@@ -194,9 +194,8 @@ body.paused *{animation-play-state:paused!important}
  </header>
  <main>
   <section class="view" id="vTopics">
-   <p class="sub"><b>Выберите тему</b><span id="tSum"></span></p>
-   <div class="allrow"><div class="dseg" id="dirSeg"><button data-dir="esru">ES → RU</button><button data-dir="rues">RU → ES</button></div></div>
-   <div class="allrow"><button class="btn solid" id="bAllT">🧟 Режим выживания</button></div>
+   <p class="sub"><b>Выберите тему</b> <span id="tSum"></span></p>
+   <div class="allrow topbar2"><div class="dseg" id="dirSeg"><button data-dir="esru">ES → RU</button><button data-dir="rues">RU → ES</button></div><button class="btn solid" id="bAllT">🧟 Режим выживания</button></div>
    <div class="vp" id="vp"><div class="track" id="track"></div></div>
    <nav class="pnav">
     <button class="btn" id="pPrev">← Назад</button>
