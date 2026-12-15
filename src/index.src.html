@@ -241,6 +241,8 @@ body.paused *{animation-play-state:paused!important}
   <div class="row"><button class="btn" id="stClear">Очистить на этом устройстве</button></div>
   <p class="note">Эти записи хранятся только в этом браузере. В таблицу они попадают отдельно, если она подключена.</p>
  </details>
+ <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="dAdult" style="width:20px;height:20px"> <span>Режим 18+: показать скрытые темы</span></label>
+ <p class="note">Скрытые темы не показываются на экране и не попадают в режим выживания, пока режим выключен.</p>
  <details open><summary>Google-таблица по ссылке (CSV)</summary>
   <label for="dUrl">Ссылка «Опубликовать в интернете → CSV»</label>
   <input id="dUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" autocomplete="off">
@@ -319,22 +321,24 @@ function parseCSV(text){
 function rowsToDict(rows){
   if(rows.length<2)throw new Error('В CSV нет строк со словами');
   const h=rows[0].map(x=>x.trim().toLowerCase()),ix=k=>h.indexOf(k);
-  const I={pi:ix('pista'),tid:ix('topic_id'),tes:ix('topic_es'),tru:ix('topic_ru'),tem:ix('topic_emoji'),add:ix('added'),es:ix('es'),ru:ix('ru'),img:ix('image')};
+  const I={ad:ix('adult'),pi:ix('pista'),tid:ix('topic_id'),tes:ix('topic_es'),tru:ix('topic_ru'),tem:ix('topic_emoji'),add:ix('added'),es:ix('es'),ru:ix('ru'),img:ix('image')};
   if(I.es<0||I.ru<0||(I.tid<0&&I.tes<0))throw new Error('Нужны колонки es, ru и topic_id или topic_es');
   const topics=new Map();let n=0;
   for(const r of rows.slice(1)){const g=k=>I[k]<0?'':(r[I[k]]||'').trim();
     const es=g('es'),ru=g('ru');if(!es||!ru)continue;
     const tid=g('tid')||g('tes');
-    if(!topics.has(tid))topics.set(tid,{id:tid,es:g('tes')||tid,ru:g('tru')||g('tes')||tid,emoji:g('tem')||'📘',added:g('add'),order:topics.size,words:[]});
+    if(!topics.has(tid))topics.set(tid,{id:tid,es:g('tes')||tid,ru:g('tru')||g('tes')||tid,emoji:g('tem')||'📘',added:g('add'),order:topics.size,words:[],adult:false});
     const t=topics.get(tid);if(!t.added&&g('add'))t.added=g('add');
-    t.words.push({id:tid+'/'+es,es,ru,img:g('img'),pi:g('pi')});n++}
+    t.words.push({id:tid+'/'+es,es,ru,img:g('img'),pi:g('pi')});if(g('ad'))t.adult=true;n++}
   if(!n)throw new Error('Не найдено ни одного слова');
   return [...topics.values()].sort((a,b)=>(b.added||'').localeCompare(a.added||'')||a.order-b.order);
 }
 const csvCell=v=>/[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
-function dictToCSV(d){const L=['topic_id,topic_es,topic_ru,topic_emoji,added,es,ru,image'];for(const t of d)for(const w of t.words)L.push([t.id,t.es,t.ru,t.emoji,t.added,w.es,w.ru,w.img].map(x=>csvCell(x||'')).join(','));return L.join('\n')}
+function dictToCSV(d){const L=['topic_id,topic_es,topic_ru,topic_emoji,added,es,ru,image,pista,adult'];for(const t of d)for(const w of t.words)L.push([t.id,t.es,t.ru,t.emoji,t.added,w.es,w.ru,w.img,w.pi,t.adult?'1':''].map(x=>csvCell(x||'')).join(','));return L.join('\n')}
 let DICT=[],SRC='';
 function setDict(d,src){DICT=d;SRC=src;renderTopics()}
+const adultOn=()=>store.get('adult18',false);
+const vis=()=>DICT.filter(t=>!t.adult||adultOn());
 async function fetchCSV(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(t)}}
 async function boot(){
   const saved=store.get('csv',null),own=store.get('url',''),url=own||(saved?'':CONFIG.CSV_URL);
@@ -381,7 +385,7 @@ function resume(){if(!paused)return;paused=false;document.body.classList.remove(
 const S={topic:null,mode:'study',idx:0};
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
 function goHome(){clearLater();if(paused){paused=false;document.body.classList.remove('paused');$('#pauseOv').classList.remove('on');$('#bPause').innerHTML=IC.pause}$('#finOv').classList.remove('on');clkStop();S.topic=null;document.body.classList.remove('in-topic');renderTopics();show('vTopics')}
-function openAll(mode){const words=DICT.flatMap(t=>t.words);const name=mode==='train'?'Режим выживания':'Все слова';S.topic={id:'__all',es:name,ru:'Все темы',emoji:mode==='train'?'🧟':'🌍',added:'',words};S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
+function openAll(mode){const words=vis().flatMap(t=>t.words);const name=mode==='train'?'Режим выживания':'Все слова';S.topic={id:'__all',es:name,ru:'Все темы',emoji:mode==='train'?'🧟':'🌍',added:'',words};S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
 $('#bAllT').onclick=()=>openAll('train');
 function openTopic(id,mode){S.topic=DICT.find(t=>t.id===id);if(!S.topic)return;S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
 function setMode(m){S.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));clearLater();T.lock=false;$('#arena').classList.remove('locked');
@@ -390,10 +394,11 @@ function setMode(m){S.mode=m;$$('.seg button').forEach(b=>b.setAttribute('aria-p
 /* ---------- витрина тем ---------- */
 let page=0,perPage=0;
 function renderTopics(){
+  const DV=vis();
   const mq=matchMedia('(min-width:700px)').matches;perPage=mq?4:3;
-  const total=DICT.reduce((s,t)=>s+t.words.length,0);$('#tSum').textContent=`${DICT.length} тем · ${total} слов`;$('#bAllT').textContent=`🧟 Режим выживания (${total})`;
-  const newest=DICT.reduce((m,t)=>t.added>m?t.added:m,''),allSame=DICT.every(t=>t.added===newest);
-  const best=store.get('best',{});const pages=[];for(let i=0;i<DICT.length;i+=perPage)pages.push(DICT.slice(i,i+perPage));
+  const total=DV.reduce((s,t)=>s+t.words.length,0);$('#tSum').textContent=`${DV.length} тем · ${total} слов`;$('#bAllT').textContent=`🧟 Режим выживания (${total})`;
+  const newest=DV.reduce((m,t)=>t.added>m?t.added:m,''),allSame=DV.every(t=>t.added===newest);
+  const best=store.get('best',{});const pages=[];for(let i=0;i<DV.length;i+=perPage)pages.push(DV.slice(i,i+perPage));
   $('#track').innerHTML=pages.map(p=>`<div class="page">${p.map(t=>`<article class="tcard glass">
     ${!allSame&&t.added===newest?'<span class="new">новое</span>':''}
     <div class="tart">${esc(t.emoji)}</div>
@@ -404,7 +409,7 @@ function renderTopics(){
   $('#dots').innerHTML=pages.map((_,i)=>`<i></i>`).join('');
   page=Math.min(page,pages.length-1);setPage(page,true);
 }
-function setPage(p,instant){const n=Math.ceil(DICT.length/perPage);page=Math.max(0,Math.min(n-1,p));const tr=$('#track');if(instant){tr.style.transition='none';requestAnimationFrame(()=>tr.style.transition='')}tr.style.transform=`translateX(${-page*100}%)`;$$('#dots i').forEach((d,i)=>d.classList.toggle('on',i===page));$('#pPrev').disabled=page===0;$('#pNext').disabled=page>=n-1}
+function setPage(p,instant){const n=Math.ceil(vis().length/perPage);page=Math.max(0,Math.min(n-1,p));const tr=$('#track');if(instant){tr.style.transition='none';requestAnimationFrame(()=>tr.style.transition='')}tr.style.transform=`translateX(${-page*100}%)`;$$('#dots i').forEach((d,i)=>d.classList.toggle('on',i===page));$('#pPrev').disabled=page===0;$('#pNext').disabled=page>=n-1}
 $('#pPrev').onclick=()=>setPage(page-1);$('#pNext').onclick=()=>setPage(page+1);
 let swiped=false;
 (()=>{const vp=$('#vp');let x0=null,y0=0;
@@ -617,9 +622,10 @@ $('#qAdd').onclick=()=>{const tes=$('#qEs').value.trim(),tru=$('#qRu').value.tri
   store.set('csv',dictToCSV(d));setDict(d,'импортированный словарь');setPage(0);dictInfo();msg(`Тема «${tes}» добавлена первой: ${words.length} слов. Картинки можно добавить через колонку image.`);$('#qList').value=''};
 $('#dReset').onclick=()=>{store.del('csv');store.del('url');store.del('cache');setDict(rowsToDict(parseCSV(BUILTIN)),'встроенный словарь');dictInfo();msg('Встроенный словарь восстановлен')};
 $('#dCopy').onclick=async()=>{const txt=dictToCSV(DICT);try{await navigator.clipboard.writeText(txt);msg('CSV скопирован — вставьте его в Google-таблицу (ячейка A1)')}catch(e){const o=$('#dOut');o.hidden=false;o.value=txt;o.focus();o.select();msg('Скопируйте текст из поля вручную')}};
-$('#dGal').onclick=()=>{$('#galGrid').innerHTML=DICT.map(t=>`<h3>${esc(t.emoji)} ${esc(t.es)} · ${esc(t.ru)}</h3>`+t.words.map(w=>`<div>${art(w.img,t.emoji)}${esc(w.es)}<br><span style="opacity:.8;font-weight:600">${esc(w.ru)}</span></div>`).join('')).join('');$('#gal').classList.add('on')};
+$('#dGal').onclick=()=>{$('#galGrid').innerHTML=vis().map(t=>`<h3>${esc(t.emoji)} ${esc(t.es)} · ${esc(t.ru)}</h3>`+t.words.map(w=>`<div>${art(w.img,t.emoji)}${esc(w.es)}<br><span style="opacity:.8;font-weight:600">${esc(w.ru)}</span></div>`).join('')).join('');$('#gal').classList.add('on')};
 $('#gClose').onclick=()=>$('#gal').classList.remove('on');
 
+$('#dAdult').checked=adultOn();$('#dAdult').onchange=e=>{store.set('adult18',e.target.checked);renderTopics()};
 show('vTopics');boot().catch(e=>{console.error(e);setDict(rowsToDict(parseCSV(BUILTIN)),'встроенный словарь')});
 checkAwards();
 window.__pal={S,T,DICT:()=>DICT,choose,openTopic};
