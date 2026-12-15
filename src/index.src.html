@@ -242,8 +242,6 @@ body.paused *{animation-play-state:paused!important}
   <div class="row"><button class="btn" id="stClear">Очистить на этом устройстве</button></div>
   <p class="note">Эти записи хранятся только в этом браузере. В таблицу они попадают отдельно, если она подключена.</p>
  </details>
- <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="dAdult" style="width:20px;height:20px"> <span>Режим 18+: показать скрытые темы</span></label>
- <p class="note">Скрытые темы не показываются на экране и не попадают в режим выживания, пока режим выключен.</p>
  <details open><summary>Google-таблица по ссылке (CSV)</summary>
   <label for="dUrl">Ссылка «Опубликовать в интернете → CSV»</label>
   <input id="dUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv" autocomplete="off">
@@ -322,24 +320,23 @@ function parseCSV(text){
 function rowsToDict(rows){
   if(rows.length<2)throw new Error('В CSV нет строк со словами');
   const h=rows[0].map(x=>x.trim().toLowerCase()),ix=k=>h.indexOf(k);
-  const I={ad:ix('adult'),pi:ix('pista'),tid:ix('topic_id'),tes:ix('topic_es'),tru:ix('topic_ru'),tem:ix('topic_emoji'),add:ix('added'),es:ix('es'),ru:ix('ru'),img:ix('image')};
+  const I={pi:ix('pista'),tid:ix('topic_id'),tes:ix('topic_es'),tru:ix('topic_ru'),tem:ix('topic_emoji'),add:ix('added'),es:ix('es'),ru:ix('ru'),img:ix('image')};
   if(I.es<0||I.ru<0||(I.tid<0&&I.tes<0))throw new Error('Нужны колонки es, ru и topic_id или topic_es');
   const topics=new Map();let n=0;
   for(const r of rows.slice(1)){const g=k=>I[k]<0?'':(r[I[k]]||'').trim();
     const es=g('es'),ru=g('ru');if(!es||!ru)continue;
     const tid=g('tid')||g('tes');
-    if(!topics.has(tid))topics.set(tid,{id:tid,es:g('tes')||tid,ru:g('tru')||g('tes')||tid,emoji:g('tem')||'📘',added:g('add'),order:topics.size,words:[],adult:false});
+    if(!topics.has(tid))topics.set(tid,{id:tid,es:g('tes')||tid,ru:g('tru')||g('tes')||tid,emoji:g('tem')||'📘',added:g('add'),order:topics.size,words:[]});
     const t=topics.get(tid);if(!t.added&&g('add'))t.added=g('add');
-    t.words.push({id:tid+'/'+es,es,ru,img:g('img'),pi:g('pi')});if(g('ad'))t.adult=true;n++}
+    t.words.push({id:tid+'/'+es,es,ru,img:g('img'),pi:g('pi')});n++}
   if(!n)throw new Error('Не найдено ни одного слова');
   return [...topics.values()].sort((a,b)=>(b.added||'').localeCompare(a.added||'')||a.order-b.order);
 }
 const csvCell=v=>/[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
-function dictToCSV(d){const L=['topic_id,topic_es,topic_ru,topic_emoji,added,es,ru,image,pista,adult'];for(const t of d)for(const w of t.words)L.push([t.id,t.es,t.ru,t.emoji,t.added,w.es,w.ru,w.img,w.pi,t.adult?'1':''].map(x=>csvCell(x||'')).join(','));return L.join('\n')}
+function dictToCSV(d){const L=['topic_id,topic_es,topic_ru,topic_emoji,added,es,ru,image,pista'];for(const t of d)for(const w of t.words)L.push([t.id,t.es,t.ru,t.emoji,t.added,w.es,w.ru,w.img,w.pi].map(x=>csvCell(x||'')).join(','));return L.join('\n')}
 let DICT=[],SRC='';
 function setDict(d,src){DICT=d;SRC=src;renderTopics()}
-const adultOn=()=>store.get('adult18',false);
-const vis=()=>DICT.filter(t=>!t.adult||adultOn());
+const vis=()=>DICT;
 async function fetchCSV(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(t)}}
 async function boot(){
   const saved=store.get('csv',null),own=store.get('url',''),url=own||(saved?'':CONFIG.CSV_URL);
@@ -631,7 +628,6 @@ $('#dCopy').onclick=async()=>{const txt=dictToCSV(DICT);try{await navigator.clip
 $('#dGal').onclick=()=>{$('#galGrid').innerHTML=vis().map(t=>`<h3>${esc(t.emoji)} ${esc(t.es)} · ${esc(t.ru)}</h3>`+t.words.map(w=>`<div>${art(w.img,t.emoji)}${esc(w.es)}<br><span style="opacity:.8;font-weight:600">${esc(w.ru)}</span></div>`).join('')).join('');$('#gal').classList.add('on')};
 $('#gClose').onclick=()=>$('#gal').classList.remove('on');
 
-$('#dAdult').checked=adultOn();$('#dAdult').onchange=e=>{store.set('adult18',e.target.checked);renderTopics()};
 $$('#dirSeg button').forEach(b=>b.onclick=()=>{store.set('dir',b.dataset.dir);syncDir()});syncDir();
 show('vTopics');boot().catch(e=>{console.error(e);setDict(rowsToDict(parseCSV(BUILTIN)),'встроенный словарь')});
 checkAwards();
