@@ -157,6 +157,7 @@ code{background:rgba(0,40,60,.25);padding:1px 5px;border-radius:6px;font-size:13
 .toast.on{opacity:1}
 body.paused *{animation-play-state:paused!important}
 .allrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.dseg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.18)}.dseg button{border:0;border-radius:999px;padding:8px 14px;font:700 14px var(--fd);background:transparent;color:#fff;cursor:pointer}.dseg button[aria-pressed=true]{background:#fff;color:#0a6e66}
 .pista{font:600 16px var(--fd);opacity:.92;margin-top:4px;font-style:italic}.pista:empty{display:none}
 /* стикеры */
 .pix{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,40,60,.25))}
@@ -194,6 +195,7 @@ body.paused *{animation-play-state:paused!important}
  <main>
   <section class="view" id="vTopics">
    <p class="sub"><b>Выберите тему</b><span id="tSum"></span></p>
+   <div class="allrow"><div class="dseg" id="dirSeg"><button data-dir="esru">ES → RU</button><button data-dir="rues">RU → ES</button></div></div>
    <div class="allrow"><button class="btn solid" id="bAllT">🧟 Режим выживания</button></div>
    <div class="vp" id="vp"><div class="track" id="track"></div></div>
    <nav class="pnav">
@@ -383,6 +385,9 @@ function resume(){if(!paused)return;paused=false;document.body.classList.remove(
 
 /* ---------- навигация ---------- */
 const S={topic:null,mode:'study',idx:0};
+function syncDir(){$$('#dirSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===store.get('dir','esru')))}
+const rues=()=>store.get('dir','esru')==='rues';
+const pt=w=>w.pi&&w.pi.toLowerCase()!==w.ru.toLowerCase()?'звучит как «'+w.pi+'»':'';
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id))}
 function goHome(){clearLater();if(paused){paused=false;document.body.classList.remove('paused');$('#pauseOv').classList.remove('on');$('#bPause').innerHTML=IC.pause}$('#finOv').classList.remove('on');clkStop();S.topic=null;document.body.classList.remove('in-topic');renderTopics();show('vTopics')}
 function openAll(mode){const words=vis().flatMap(t=>t.words);const name=mode==='train'?'Режим выживания':'Все слова';S.topic={id:'__all',es:name,ru:'Все темы',emoji:mode==='train'?'🧟':'🌍',added:'',words};S.idx=0;document.body.classList.add('in-topic');$$('.tName').forEach(e=>e.textContent=S.topic.es);clkReset();clkStart();setMode(mode)}
@@ -425,20 +430,21 @@ let swiped=false;
 function fit(el,max,start){let s=start;el.style.fontSize=s+'px';while(el.scrollWidth>max&&s>9){s-=1;el.style.fontSize=s+'px'}}
 function renderStudy(dir){const W=S.topic.words,w=W[S.idx],c=$('#scard');
   $('#sArt').outerHTML=art(w.img,S.topic.emoji).replace('class="art','id="sArt" class="art');
-  $('#sEs').textContent=w.es;$('#sRu').textContent=w.ru;$('#sPi').textContent=w.pi&&w.pi.toLowerCase()!==w.ru.toLowerCase()?'звучит как «'+w.pi+'»':'';$('#sCount').textContent=`${S.idx+1} / ${W.length}`;
+  S.rev=false;const R=rues();$('#sEs').textContent=R?w.ru:w.es;$('#sRu').textContent=R?'':w.ru;$('#sPi').textContent=R?'':pt(w);$('#sCount').textContent=`${S.idx+1} / ${W.length}`;
   $('#sPrev').disabled=S.idx===0;$('#sNext').disabled=S.idx===W.length-1;$('#sGo').classList.toggle('pulse',S.idx===W.length-1);
   c.classList.remove('in-l','in-r');void c.offsetWidth;if(dir)c.classList.add(dir>0?'in-r':'in-l');
   const es=$('#sEs');es.style.fontSize='';const cw=c.clientWidth;fit(es,cw*.86,cw*.13);
-  if(dir)say(w.es)}
+  if(dir&&!rues())say(w.es)}
+function studyTap(){const w=S.topic.words[S.idx];if(rues()&&!S.rev){S.rev=true;$('#sRu').textContent=w.es;$('#sPi').textContent=pt(w)}say(w.es,true)}
 const studyGo=d=>{const n=S.idx+d;if(n<0||n>=S.topic.words.length)return;S.idx=n;renderStudy(d)};
 $('#sPrev').onclick=()=>studyGo(-1);$('#sNext').onclick=()=>studyGo(1);
 $('#sSpeak').onclick=e=>{e.stopPropagation();say(S.topic.words[S.idx].es,true)};
 $('#sGo').onclick=()=>setMode('train');
 (()=>{const c=$('#scard');let x0=null;
  c.addEventListener('pointerdown',e=>{if(e.target.closest('.speak'))return;x0=e.clientX});
- c.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(dx<-45)studyGo(1);else if(dx>45)studyGo(-1);else if(Math.abs(dx)<10)say(S.topic.words[S.idx].es,true)});
+ c.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(dx<-45)studyGo(1);else if(dx>45)studyGo(-1);else if(Math.abs(dx)<10)studyTap()});
  c.addEventListener('pointercancel',()=>x0=null);
- c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();say(S.topic.words[S.idx].es,true)}});
+ c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();studyTap()}});
 })();
 
 /* ---------- тренировка ---------- */
@@ -449,17 +455,18 @@ function updProg(){$('#prog').style.width=(T.total?T.done/T.total*100:0)+'%';$('
 function nextWord(){
   opts.forEach(o=>o.classList.remove('good','bad','hint','over'));$('#arena').classList.remove('locked');
   if(!T.queue.length)return finish();
-  const cur=T.cur=T.queue[0],seen=new Set([cur.ru.toLowerCase()]),others=[];
-  for(const w of shuffle(S.topic.words.filter(w=>w!==cur))){const k=w.ru.toLowerCase();if(!seen.has(k)){seen.add(k);others.push(w)}if(others.length===3)break}
+  const R=rues(),key=w=>(R?w.es:w.ru).toLowerCase();
+  const cur=T.cur=T.queue[0],seen=new Set([key(cur)]),others=[];
+  for(const w of shuffle(S.topic.words.filter(w=>w!==cur))){const k=key(w);if(!seen.has(k)){seen.add(k);others.push(w)}if(others.length===3)break}
   T.opts=shuffle([cur,...others]);
-  opts.forEach((o,i)=>{const w=T.opts[i];o.style.visibility=w?'':'hidden';if(w)o.innerHTML=art(w.img,S.topic.emoji)+`<span class="lbl">${esc(w.ru)}</span>`});
+  opts.forEach((o,i)=>{const w=T.opts[i];o.style.visibility=w?'':'hidden';if(w)o.innerHTML=art(w.img,S.topic.emoji)+`<span class="lbl">${esc(R?w.es:w.ru)}</span>`});
   drop.className='drop';drop.style.setProperty('--dx','0px');drop.style.setProperty('--dy','0px');drop.style.setProperty('--s','1');
-  $('#dropT').textContent=cur.es;fitDrop();void drop.offsetWidth;drop.classList.add('pop');
-  T.lock=false;later(()=>say(cur.es),250)}
+  $('#dropT').textContent=R?cur.ru:cur.es;fitDrop();void drop.offsetWidth;drop.classList.add('pop');
+  T.lock=false;if(!R)later(()=>say(cur.es),250)}
 function fitDrop(){const d=drop.clientWidth;fit($('#dropT'),d*.8,d*.24)}
 function choose(i){if(T.lock||paused)return;const w=T.opts[i];if(!w)return;T.lock=true;actx();$('#arena').classList.add('locked');
   const o=opts[i],ar=$('#arena').getBoundingClientRect(),r=o.getBoundingClientRect();
-  if(w===T.cur){o.classList.add('good');sfx('ok');T.streak=(T.streak||0)+1;if(T.streak===5)praise();
+  if(w===T.cur){o.classList.add('good');sfx('ok');T.streak=(T.streak||0)+1;if(T.streak===5)praise();if(rues())later(()=>say(w.es),150);
     drop.className='drop fly';drop.style.setProperty('--dx',(r.left+r.width/2-ar.left-ar.width/2)+'px');drop.style.setProperty('--dy',(r.top+r.height*.42-ar.top-ar.height/2)+'px');drop.style.setProperty('--s','.15');
     later(()=>{T.queue.shift();T.done++;updProg();nextWord()},700)}
   else{o.classList.add('bad');sfx('bad');T.errs++;T.streak=0;T.missed.add(T.cur.id);opts[T.opts.indexOf(T.cur)].classList.add('hint');
@@ -471,9 +478,9 @@ opts.forEach((o,i)=>o.addEventListener('click',()=>choose(i)));
  drop.addEventListener('pointerdown',e=>{if(T.lock||paused)return;e.preventDefault();actx();drop.setPointerCapture(e.pointerId);st={x:e.clientX,y:e.clientY,moved:false};drop.className='drop drag'});
  drop.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(Math.hypot(dx,dy)>6)st.moved=true;drop.style.setProperty('--dx',dx+'px');drop.style.setProperty('--dy',dy+'px');const h=hit(e.clientX,e.clientY);opts.forEach((o,i)=>o.classList.toggle('over',i===h))});
  const up=e=>{if(!st)return;const s=st;st=null;opts.forEach(o=>o.classList.remove('over'));const h=hit(e.clientX,e.clientY);
-  if(s.moved&&h>=0)choose(h);else{drop.className='drop back';drop.style.setProperty('--dx','0px');drop.style.setProperty('--dy','0px');if(!s.moved)say(T.cur.es,true)}};
+  if(s.moved&&h>=0)choose(h);else{drop.className='drop back';drop.style.setProperty('--dx','0px');drop.style.setProperty('--dy','0px');if(!s.moved&&!rues())say(T.cur.es,true)}};
  drop.addEventListener('pointerup',up);drop.addEventListener('pointercancel',up);
- drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();say(T.cur.es,true)}});
+ drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!rues())say(T.cur.es,true)}});
 })();
 /* ---------- стикеры ----------
    Пиксельные персонажи нарисованы с нуля в блочном стиле; это не копии официальных спрайтов. */
@@ -626,6 +633,7 @@ $('#dGal').onclick=()=>{$('#galGrid').innerHTML=vis().map(t=>`<h3>${esc(t.emoji)
 $('#gClose').onclick=()=>$('#gal').classList.remove('on');
 
 $('#dAdult').checked=adultOn();$('#dAdult').onchange=e=>{store.set('adult18',e.target.checked);renderTopics()};
+$$('#dirSeg button').forEach(b=>b.onclick=()=>{store.set('dir',b.dataset.dir);syncDir()});syncDir();
 show('vTopics');boot().catch(e=>{console.error(e);setDict(rowsToDict(parseCSV(BUILTIN)),'встроенный словарь')});
 checkAwards();
 window.__pal={S,T,DICT:()=>DICT,choose,openTopic};
