@@ -37,7 +37,7 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible,textarea:focus
 .btn:hover{background:rgba(255,255,255,.4)}.btn:active{transform:scale(.96)}
 .btn.solid{background:#fff;color:var(--deep);border-color:#fff}
 .btn[disabled]{opacity:.4;pointer-events:none}
-#app{height:100dvh;display:flex;flex-direction:column;padding:calc(var(--sat) + 8px) 12px calc(var(--sab) + 8px)}
+#app{height:100dvh;display:flex;flex-direction:column;padding:calc(min(var(--sat),12px) + 6px) 12px calc(min(var(--sab),12px) + 6px)}
 /* шапка */
 .bar{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px;max-width:1100px;width:100%;margin:0 auto}
 .brand{font:700 26px/1 var(--fd);letter-spacing:.2px;flex:1}
@@ -172,7 +172,9 @@ body.paused *{animation-play-state:paused!important}
 .praise.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .praise .pa{width:96px;height:96px;margin:0 auto 4px}
 .praise b{font:700 24px var(--fd)}
-@media(max-width:520px){.sub{margin:0 0 4px;font-size:13px}.sub b{display:inline;font-size:16px}.allrow.topbar2{flex-wrap:nowrap;gap:6px;margin:2px 0 6px}.dseg{padding:3px}.dseg button{padding:6px 9px;font-size:12px}#bAllT{padding:8px 11px;font-size:13px;white-space:nowrap}.seg .lb,.home-lbl{display:none}.brand{font-size:22px}.brand small{font-size:12px}.bar{gap:6px}.seg button{padding:6px 12px}.pnav .btn{padding:10px 12px}}
+@media(max-width:699px){.new{top:6px;right:8px;font-size:10px}.tinfo{padding-right:44px}}
+@media(max-width:699px){.page{grid-template-rows:none;grid-auto-rows:auto;align-content:start;overflow-y:auto;overscroll-behavior:contain}.tcard{overflow:visible}.tcard .tart{width:clamp(48px,14vw,80px)}}
+@media(max-width:520px){.sub{margin:0 0 4px;font-size:13px}.sub b{display:inline;font-size:16px}.allrow.topbar2{flex-wrap:nowrap;gap:6px;margin:2px 0 6px}.dseg{padding:3px}.dseg button{padding:6px 9px;font-size:12px}#bAllT{padding:8px 9px;font-size:12px;white-space:nowrap}.seg .lb,.home-lbl{display:none}.brand{font-size:22px}.brand small{font-size:12px}.bar{gap:6px}.seg button{padding:6px 12px}.pnav .btn{padding:10px 12px}}
 @media(max-width:430px){.ptop .tName{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
