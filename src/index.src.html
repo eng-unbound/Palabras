@@ -60,6 +60,7 @@ main{flex:1;position:relative;min-height:0}
 .track{display:flex;height:100%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .page{flex:0 0 100%;height:100%;display:grid;gap:14px;padding:6px 6px 10px;grid-template-rows:repeat(3,minmax(0,1fr))}
 @media(min-width:700px){.page{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:18px}}
+@media(min-width:700px){.vp{max-width:1200px;overflow-y:auto;overflow-x:hidden;padding-right:4px}.track{display:block;transform:none!important;height:auto}.page{height:auto;grid-template-rows:none;grid-auto-rows:auto;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 6px 18px}.tcard{overflow:visible}.pnav{display:none!important}}
 .tcard{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;gap:10px 14px;padding:14px;overflow:hidden;position:relative}
 .tcard .tart{grid-row:1;width:clamp(56px,16vw,96px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:clamp(32px,9vw,54px);align-self:center}
 .tcard h2{margin:0;font:600 clamp(20px,2.4vw,26px)/1.1 var(--fd)}
